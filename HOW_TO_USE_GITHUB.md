@@ -16,7 +16,11 @@ This needs to be ran every session regardless:
 
 1. cd ~/WSB411/src/26WSB411_Coursework_1_Group  
 2. git pull
-3. // make your edits to the files //
+3. cd ~/wsb411
+4. conda deactivate
+5. colcon build
+6. source ~/wsb411/install/setup.bash
+7. // make your edits to the files //
 
 When you're ready to reupload to the repo and commit your changes (do this often please **AND BEFORE YOU LOG OFF**):
 
