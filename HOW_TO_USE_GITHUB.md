@@ -9,26 +9,23 @@ set up git on your pc by copy pasting these into your linux terminal:
 
 Clone the repository onto your machine: (you can do this once if its your own pc or do this every session on the lab pc)
 
-1. cd ~/ros2_ws/src
+1. cd ~/WSB411/src
 2. git clone https://github.com/AlexaXG/26WSB411_Coursework_1_Group.git
 
 This needs to be ran every session regardless:
 
-1. cd ~/ros2_ws/src/26WSB411_Coursework_1_Group  
+1. cd ~/WSB411/src/26WSB411_Coursework_1_Group  
 2. git pull
 3. // make your edits to the files //
 
 When you're ready to reupload to the repo and commit your changes (do this often please **AND BEFORE YOU LOG OFF**):
 
-1. cd ~/ros2_ws/src/26WSB411_Coursework_1_Group
+1. cd ~/WSB411/src/26WSB411_Coursework_1_Group
 2. git add .
 3. git commit -m "Message describing what you changed" // please write something useful
 4. git pull
 5. git push
 6. git status //just check what's changed
-
-
-
 
 
 
@@ -45,4 +42,5 @@ If it's pushed to the github already:
 2. git revert hash //replace "hash" with the hash from above ^
 3. git push
 
+cd ~/wsb411/src/26WSB411_Coursework_1_Group/src/my_lidar_control/my_lidar_control
 
