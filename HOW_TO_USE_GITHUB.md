@@ -14,7 +14,7 @@ Clone the repository onto your machine: (you can do this once if its your own pc
 
 This needs to be ran every session regardless:
 
-1. cd ~/WSB411/src/26WSB411_Coursework_1_Group  
+1. cd ~/WSB411/src/26WSB411_Coursework_1_Group
 2. git pull
 3. cd ~/wsb411
 4. conda deactivate
