@@ -74,9 +74,13 @@ class MyLidarControl(Node):
         self.scan_sub = self.create_subscription(LaserScan, 'scan', self.callback_scan, qos_profile)
 
         # Initialize minimum distance variables for each sector
-        self.front_min = None
+        self.min_distance = None
+        self.min_distance_angle = None
+        
+        '''
         self.right_min = None
         self.left_min = None
+        '''
         
 
     def callback_odom(self, msg):
@@ -107,18 +111,32 @@ class MyLidarControl(Node):
         """
 
         # Sector boundaries in the shifted coordinate system
-        front_min_angle = np.deg2rad(-15)   # -15°
-        front_max_angle = np.deg2rad(15)    # +15°
+        min_angle = np.deg2rad(-180)   # -180°
+        max_angle = np.deg2rad(180)    # +180°
+        '''
         right_min_angle = -np.pi            # -180°
         right_max_angle = np.deg2rad(-15)   # -15°
         left_min_angle  = np.deg2rad(15)    # +15°
         left_max_angle  = np.pi             # +180°
-
+        '''
+        
         # Initialize minimum distances with sensor's maximum range
-        front_min = data.range_max
+        min_distance = data.range_max # might need to change this to infinity
+        '''
         right_min = data.range_max
         left_min  = data.range_max
-
+	'''
+'''
+	angle_of_min_distance = 0
+	while angle <= 360:
+		if blah < min_distance:
+			min_distance = blah
+			angle_of_min_distance = angle
+		angle += 0.01
+'''	
+		
+		
+'''		
         # Iterate through each distance reading and calculate shifted angle
         angle = data.angle_min
         for r in data.ranges:
@@ -136,10 +154,10 @@ class MyLidarControl(Node):
             shifted_angle = normalize_angle(shifted_angle)
 
             # Check which sector the shifted angle belongs to
-            if front_min_angle <= shifted_angle <= front_max_angle:
+            if min_angle <= shifted_angle <= max_angle:
                 # Front sector
-                if r < front_min:
-                    front_min = r
+                if r < min_distance:
+                    min_distance = r
             elif right_min_angle <= shifted_angle < right_max_angle:
                 # Right sector
                 if r < right_min:
@@ -150,15 +168,47 @@ class MyLidarControl(Node):
                     left_min = r
 
             angle += data.angle_increment
+'''
+
+	# Iterate through each distance reading and calculate shifted angle
+        angle = data.angle_min
+        for r in data.ranges:
+            # Skip invalid readings
+            if r == 0.0 or r < data.range_min:
+                angle += data.angle_increment
+                continue
+
+            # Shift angle by +π/2 so that "front" is 0 in the code
+            # LiDAR sensors typically have 0° at the back or side, so we rotate
+            # the coordinate system to make the front of the robot 0°
+            # shifted_angle = angle + np.pi / 2 # NOT NEEDED BECAUSE MY 0 degree is front
+            shifted_angle = angle
+            # Normalize to ensure the angle is in [-π, π)
+            shifted_angle = normalize_angle(shifted_angle)
+
+            # Check which sector the shifted angle belongs to
+            if min_angle <= shifted_angle <= max_angle:
+                # Front sector
+                if r < min_distance:
+                    min_distance = r
+                    min_angle = shifted_angle
+
+            angle += data.angle_increment
+
+
 
         # Save results for use in go_to()
-        self.front_min = front_min
+        self.min_distance = min_distance
+        self.min_distance_angle = min_distance_angle
+        
+        '''
         self.right_min = right_min
         self.left_min  = left_min
-
+        '''
+        
         ## Debug log
         #self.get_logger().info(
-        #    f"Front: {front_min:.2f} m, Right: {right_min:.2f} m, Left: {left_min:.2f} m“
+        #    f"Minimum Distance: {min_distance:.2f} m"
         #)
         
     def get_yaw_from_quaternion(self, quaternion):
@@ -206,10 +256,45 @@ class MyLidarControl(Node):
         yaw0 = self.yaw
         
         # Go to target
-        while np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2) > 0.1: # 0.1 error tolerance
+        while np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2) > 0.1: # 0.1 error tolerance. means: while not at target location
         
             threshold = 1.0 # minimum distance to obstacle
             
+            min_distance = self.min_distance
+            min_distance_angle = self.min_distance_angle
+            Kr = 1 # repulsive force constant that needs tuning
+            Ka = 1 # attractive force constant that needs tuning
+            
+            repulsive_force_magnitude = Kr/min_distance
+            repulsive_force_vector_x = -repulsive_force_magnitude*sin(min_distance_angle)
+            repulsive_force_vector_y = -repulsive_force_magnitude*cos(min_distance_angle)
+            
+            
+	    x_distance_to_target = x_target - self.x
+            y_distance_to_target = y_target - self.y
+            min_distance_to_target = np.sqrt((x_target**2) + (y_target**2))
+            attractive_force_magnitude = Ka/min_distance_to_target
+            attractive_force_vector_x = attractive_force_magnitude*sin(min_distance_to_target)
+            attractive_force_vector_y = attractive_force_magnitude*cos(min_distance_to_target)
+            
+            resultant_force_x = attractive_force_vector_x + repulsive_force_vector_x
+            resultant_force_y = attractive_force_vector_y + repulsive_force_vector_y
+            resultant_angle = np.arccos(resultant_force_y/resultant_force_x)
+            
+            # rotate to the angle we want
+         while abs(resultant_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
+         	error_rotation = resultant_angle - self.yaw
+		twist_msg.twist.linear.x = 1
+		twist_msg.twist.linear.y = 0.0
+		twist_msg.twist.linear.z = 0.0
+		twist_msg.twist.angular.x = 0.0
+		twist_msg.twist.angular.y = 0.0
+		twist_msg.twist.angular.z = resultant_angle - self.yaw
+		
+	
+ 
+            
+            '''
             # Rotate first
             target_angle = math.atan2((y_target - self.y),( x_target - self.x))
             while abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
@@ -225,7 +310,7 @@ class MyLidarControl(Node):
                 # Process callbacks to update position from odometry
                 rclpy.spin_once(self, timeout_sec=0.1)
             
-            if self.front_min is not None and self.front_min > threshold: # no obstacle
+            if self.min_distance is not None and self.min_distance > threshold: # no obstacle
                 error_linear = np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2)
                 twist_msg.twist.linear.x = kp_linear*error_linear # move towards target
                 twist_msg.twist.linear.y = 0.0
@@ -238,7 +323,7 @@ class MyLidarControl(Node):
                 # Process callbacks to update position from odometry
                 rclpy.spin_once(self, timeout_sec=0.1)
             
-            elif self.front_min is not None and self.front_min < threshold: # obstacle in front
+            elif self.min_distance is not None and self.min_distance < threshold: # obstacle in front
                 end_time = self.get_clock().now() + Duration(seconds=2)
                 while self.get_clock().now() < end_time:
                     twist_msg.twist.linear.x = 0.0
@@ -264,7 +349,8 @@ class MyLidarControl(Node):
                     self.cmd_vel_pub.publish(twist_msg)
                     # Process callbacks to update position from odometry
                     rclpy.spin_once(self, timeout_sec=0.1)
-
+'''
+		
         # Stop when we've reached the target distance
         self.stop()
     
