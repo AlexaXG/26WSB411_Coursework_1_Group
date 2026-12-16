@@ -197,7 +197,7 @@ class MyAttractRepulse(Node):
                 # Front sector
                 if r < min_distance:
                     min_distance = r
-                    min_distance_angle = shifted_angle  # FIX: was "min_angle = ...", which overwrote the sector bound
+                    min_distance_angle = shifted_angle
 
             angle += data.angle_increment
 
@@ -289,7 +289,7 @@ class MyAttractRepulse(Node):
             y_distance_to_target = y_target - self.y
             # FIX: used the absolute target coordinates instead of the distance from the robot
             min_distance_to_target = np.sqrt((x_distance_to_target**2) + (y_distance_to_target**2))
-            attractive_force_magnitude = Ka/min_distance_to_target
+            attractive_force_magnitude = Ka
             # FIX: direction was sin/cos of a distance; it must be the angle from robot to target
             target_angle = math.atan2(y_distance_to_target, x_distance_to_target)
             attractive_force_vector_x = attractive_force_magnitude*np.cos(target_angle)
