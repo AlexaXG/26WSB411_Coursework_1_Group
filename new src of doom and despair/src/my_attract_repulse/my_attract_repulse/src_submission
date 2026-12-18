@@ -143,10 +143,6 @@ class MyAttractRepulse(Node):
         # Save results for use in go_to()
         self.min_distance = min_distance
         self.min_distance_angle = min_distance_angle
-        ## Debug log
-        #self.get_logger().info(
-        #    f"Minimum Distance: {min_distance:.2f} m"
-        #)
         self.run_min_distance = min(self.run_min_distance, min_distance)
     def get_yaw_from_quaternion(self, quaternion):
         """
@@ -252,7 +248,6 @@ class MyAttractRepulse(Node):
             prev_x = self.x
             prev_y = self.y
         # Stop when the robot is within 0.1m of the target
-                # Stop when the robot is within 0.1m of the target
         self.stop()
         travel_time = (self.get_clock().now() - start_time).nanoseconds / 1e9
 
